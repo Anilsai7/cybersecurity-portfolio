@@ -1,0 +1,35 @@
+# Sample DNS Query Log — Reference Data for Day 1 Lab
+# Format: Timestamp | Source IP | Dest IP | Query Type | Query Name | Response
+# Source: Simulated for lab reference — mirrors real Zeek dns.log format
+
+2024-03-15 09:14:22.341  192.168.1.105  8.8.8.8   A       neverssl.com            34.213.100.210
+2024-03-15 09:14:22.389  192.168.1.105  8.8.8.8   A       www.google.com          142.250.80.46
+2024-03-15 09:14:23.102  192.168.1.105  8.8.8.8   A       ocsp.digicert.com       93.184.220.100
+2024-03-15 09:14:25.891  192.168.1.105  8.8.8.8   A       update.microsoft.com    13.89.179.10
+2024-03-15 09:14:31.445  192.168.1.105  8.8.8.8   A       fonts.googleapis.com    142.250.80.195
+2024-03-15 09:14:33.778  192.168.1.105  8.8.8.8   AAAA    neverssl.com            NXDOMAIN
+
+# --- ANOMALOUS DNS TRAFFIC EXAMPLES (for study reference) ---
+# The following patterns would trigger a SOC alert:
+
+# 1. Unusually long subdomain — potential DNS tunneling / exfiltration
+2024-03-15 09:45:12.001  10.0.0.88     8.8.8.8   A   dGhpcyBpcyBleGZpbHRyYXRlZCBkYXRh.evil-c2.net  NXDOMAIN
+2024-03-15 09:45:12.098  10.0.0.88     8.8.8.8   TXT aGVsbG8gd29ybGQgdGhpcyBpcyBleGZpbA.evil-c2.net  ""
+2024-03-15 09:45:12.201  10.0.0.88     8.8.8.8   A   dGVzdGluZyBkbnMgdHVubmVsaW5nIG1ldA.evil-c2.net  NXDOMAIN
+
+# 2. High volume of failed lookups — potential DGA (Domain Generation Algorithm)
+2024-03-15 09:46:00.001  10.0.0.91     8.8.8.8   A   xk3m9pqr.net          NXDOMAIN
+2024-03-15 09:46:00.014  10.0.0.91     8.8.8.8   A   j7nq2wzv.com          NXDOMAIN
+2024-03-15 09:46:00.028  10.0.0.91     8.8.8.8   A   b4yt8lcx.org          NXDOMAIN
+2024-03-15 09:46:00.041  10.0.0.91     8.8.8.8   A   p9mk3frs.net          NXDOMAIN
+2024-03-15 09:46:00.055  10.0.0.91     8.8.8.8   A   w2xn7bqt.com          NXDOMAIN
+
+# 3. DNS query to unauthorized external resolver (should use internal 10.0.0.1)
+2024-03-15 09:52:41.331  10.0.0.55     1.1.1.1   A   internal-payroll.corp.local  NXDOMAIN
+2024-03-15 09:52:41.445  10.0.0.55     1.1.1.1   A   hr-system.corp.local         NXDOMAIN
+
+# SOC ANALYSIS NOTES:
+# Row 1-6:  Normal browsing behavior — expected domains, reasonable timing
+# Row 7-9:  BASE64-encoded subdomains = DNS tunneling indicator — matches Hexaware exfiltration detection scenario
+# Row 10-14: Random-looking domains with NXDOMAIN responses = DGA malware communicating with C2
+# Row 15-16: Internal hostname queries sent to external resolver = data leakage risk
